@@ -50,8 +50,10 @@ struct ExtractorInfo: Codable, Equatable {
         if selection.mode == .audioOnly {
             return candidates.first
         }
+        // Video variants must match the requested quality exactly; callers
+        // (HomeViewModel.adjustQualityIfNeeded / isQualityAvailable) rely on
+        // `nil` to detect qualities the backend marked as unavailable.
         return candidates.first(where: { $0.quality == selection.quality.rawValue })
-            ?? candidates.first(where: { $0.quality == "1080p" })
     }
 }
 
