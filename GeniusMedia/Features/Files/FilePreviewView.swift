@@ -100,27 +100,10 @@ struct FilePreviewView: View {
                 unsupportedView
             }
         case .video, .audio:
-            VStack(spacing: 10) {
-                PlayerView(url: fileURL)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color.black)
-                    .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 24, style: .continuous)
-                            .stroke(Color.gmAccent.opacity(0.28), lineWidth: 1)
-                    )
-                if item.category == .audio {
-                    HStack(spacing: 8) {
-                        Image(systemName: "music.note")
-                            .foregroundColor(.gmAccentBlue)
-                        Text(item.name)
-                            .font(.system(size: 13, weight: .semibold, design: .rounded))
-                            .foregroundColor(.gmTextSecondary)
-                            .lineLimit(1)
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.horizontal, 6)
-                }
+            if ["mkv", "avi", "webm", "flv", "wmv", "ogg", "opus", "wma"].contains(item.fileExtension) {
+                unsupportedView
+            } else {
+                playerView
             }
         case .archive, .document, .other:
             QuickLookView(url: fileURL)
@@ -129,6 +112,31 @@ struct FilePreviewView: View {
                     RoundedRectangle(cornerRadius: 24, style: .continuous)
                         .stroke(Color.gmSeparator, lineWidth: 1)
                 )
+        }
+    }
+
+    private var playerView: some View {
+        VStack(spacing: 10) {
+            PlayerView(url: fileURL)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.black)
+                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 24, style: .continuous)
+                        .stroke(Color.gmAccent.opacity(0.28), lineWidth: 1)
+                )
+            if item.category == .audio {
+                HStack(spacing: 8) {
+                    Image(systemName: "music.note")
+                        .foregroundColor(.gmAccentBlue)
+                    Text(item.name)
+                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        .foregroundColor(.gmTextSecondary)
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 6)
+            }
         }
     }
 

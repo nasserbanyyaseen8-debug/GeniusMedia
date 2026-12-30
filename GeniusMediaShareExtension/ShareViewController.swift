@@ -337,9 +337,9 @@ final class ShareViewController: UIViewController {
     private func copyFile(from source: URL, preferredName: String?) {
         guard let dirs = inboxDirectories() else { return }
         let fm = FileManager.default
-        guard fm.fileExists(atPath: source.path) else { return }
         let accessed = source.startAccessingSecurityScopedResource()
         defer { if accessed { source.stopAccessingSecurityScopedResource() } }
+        guard fm.fileExists(atPath: source.path) else { return }
 
         var name = sanitizeFileName(preferredName ?? source.lastPathComponent)
         if name.isEmpty { name = "File-\(timestamp()).\(source.pathExtension.isEmpty ? "dat" : source.pathExtension)" }

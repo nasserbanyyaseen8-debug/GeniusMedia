@@ -12,7 +12,7 @@ enum PhotoSaveError: Error, Equatable {
 enum PhotoSaver {
     static func saveToPhotos(url: URL, completion: @escaping (Result<Void, PhotoSaveError>) -> Void) {
         let ext = url.pathExtension.lowercased()
-        let isVideo = FileCategory.detect(extension: ext) == .video
+        let isVideo = ["mp4", "mov", "m4v", "3gp"].contains(ext) // Photos rejects MKV, AVI, WebM…
         let isImage = FileCategory.detect(extension: ext) == .image
         guard isVideo || isImage else {
             DispatchQueue.main.async { completion(.failure(.unsupported)) }

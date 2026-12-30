@@ -109,14 +109,14 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 14) {
                 sectionHeader(icon: "globe", title: s.languageSection, tint: .gmAccentBlue)
                 HStack(spacing: 10) {
-                    languageChip(title: s.saudiArabic, icon: "textformat", language: .arabic)
-                    languageChip(title: "English", icon: "character.book.closed.fill", language: .english)
+                    languageChip(title: s.arabicName, language: .arabic)
+                    languageChip(title: "English", language: .english)
                 }
             }
         }
     }
 
-    private func languageChip(title: String, icon: String, language: AppLanguage) -> some View {
+    private func languageChip(title: String, language: AppLanguage) -> some View {
         let selected = settings.language == language
         return Button {
             guard settings.language != language else { return }
@@ -126,8 +126,6 @@ struct SettingsView: View {
             }
         } label: {
             HStack(spacing: 7) {
-                Image(systemName: icon)
-                    .font(.system(size: 13, weight: .bold))
                 Text(title)
                     .font(.system(size: 13, weight: .bold, design: .rounded))
                     .lineLimit(1)

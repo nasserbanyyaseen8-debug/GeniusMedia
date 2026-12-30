@@ -117,6 +117,7 @@ enum LinkFailure: Equatable {
 
     var requiresServerSettings: Bool {
         if case .noExtractorServer = self { return true }
+        if case .extractor(let error) = self { return error.code == "unauthorized" }
         return false
     }
 }

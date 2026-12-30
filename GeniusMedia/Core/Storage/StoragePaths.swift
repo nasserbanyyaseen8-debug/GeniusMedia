@@ -120,13 +120,13 @@ enum StorageManager {
         let fm = StoragePaths.fileManager
 
         if let cacheItems = try? fm.contentsOfDirectory(at: StoragePaths.cachesDirectory, includingPropertiesForKeys: nil, options: []) {
-            for item in cacheItems {
+            for item in cacheItems where item.lastPathComponent != "com.apple.nsurlsessiond" {
                 // Ignore temporary errors for items in use; remove what we can.
                 try? fm.removeItem(at: item)
             }
         }
         if let tmpItems = try? fm.contentsOfDirectory(at: StoragePaths.temporaryDirectory, includingPropertiesForKeys: nil, options: []) {
-            for item in tmpItems {
+            for item in tmpItems where !item.lastPathComponent.hasPrefix("CFNetworkDownload") {
                 try? fm.removeItem(at: item)
             }
         }

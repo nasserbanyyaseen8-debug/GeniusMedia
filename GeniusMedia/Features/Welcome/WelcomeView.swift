@@ -134,8 +134,8 @@ struct WelcomeView: View {
 
     private var languageSwitcher: some View {
         HStack(spacing: 6) {
-            languageButton(title: s.saudiArabic, language: .arabic, icon: "textformat")
-            languageButton(title: "English", language: .english, icon: "globe")
+            languageButton(title: s.arabicName, language: .arabic)
+            languageButton(title: "English", language: .english)
         }
         .padding(5)
         .background(
@@ -145,7 +145,7 @@ struct WelcomeView: View {
         .overlay(Capsule(style: .continuous).stroke(Color.gmSeparator, lineWidth: 1))
     }
 
-    private func languageButton(title: String, language: AppLanguage, icon: String) -> some View {
+    private func languageButton(title: String, language: AppLanguage) -> some View {
         let selected = settings.language == language
         return Button {
             guard settings.language != language else { return }
@@ -155,7 +155,6 @@ struct WelcomeView: View {
             }
         } label: {
             HStack(spacing: 6) {
-                Image(systemName: icon).font(.system(size: 12, weight: .bold))
                 Text(title).font(.system(size: 13, weight: .bold, design: .rounded))
             }
             .foregroundColor(selected ? .white : .gmTextSecondary)

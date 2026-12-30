@@ -84,11 +84,13 @@ final class LibraryViewModel: ObservableObject {
         $filter
             .dropFirst()
             .removeDuplicates()
+            .receive(on: RunLoop.main) // @Published emits before the new value is stored
             .sink { [weak self] _ in self?.reload(showLoading: false) }
             .store(in: &cancellables)
 
         Publishers.CombineLatest($sortField, $ascending)
             .dropFirst()
+            .receive(on: RunLoop.main)
             .sink { [weak self] _ in self?.reload(showLoading: false) }
             .store(in: &cancellables)
 
