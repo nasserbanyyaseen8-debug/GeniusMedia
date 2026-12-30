@@ -200,7 +200,7 @@ struct L10n {
     var filterTitle: String { t("التصنيفات", "Categories") }
     var viewFile: String { t("عرض", "View") }
     func itemsCount(_ count: Int) -> String { language == .arabic ? "\(count) عنصر" : "\(count) items" }
-    var parentFolderLabel: String { t("المجلد") }
+    var parentFolderLabel: String { t("المجلد", "Folder") }
     var locationLabel: String { t("المكان", "Location") }
     var fileInfoTitle: String { t("معلومات الملف", "File info") }
     var previewTitle: String { t("معاينة", "Preview") }

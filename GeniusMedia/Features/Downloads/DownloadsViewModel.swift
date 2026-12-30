@@ -13,7 +13,8 @@ final class DownloadsViewModel: ObservableObject {
         self.downloads = downloads
         self.settings = settings
         self.router = router
-        downloads.$items
+        // Forward every nested download change (items, toast, ...) to this view model.
+        downloads.objectWillChange
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
     }

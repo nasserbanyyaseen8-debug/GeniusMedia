@@ -184,20 +184,90 @@ final class HomeViewModel: ObservableObject {
         Haptics.notify(.error)
     }
 
-    /// Picks the best valid format/quality for whichever source just resolved.
-    private func ensureValidSelectionForSource() {
-        if !isFormatAvailable(selection.format), let alternative = selection.mode.formats.first(where: { isFormatAvailable($0) }) {
-            selection.format = alternative
+    /// Whether a full selection (mode + format + quality) can be produced for the resolved source.
+    private func isAvailable(_ candidate: DownloadSelection) -> Bool {
+        guard candidate.isValidCombination else { return false }
+        switch source {
+        case .none:
+            return true
+        case .direct(let info):
+            return MediaProcessor.plan(sourceExtension: info.fileExtension, mimeType: info.mimeType, selection: candidate) != .unsupported
+        case .extracted(let info):
+            return info.variant(for: candidate) != nil
         }
-        if case .extracted(let info) = source, selection.mode == .videoWithAudio, info.variant(for: selection) == nil {
-            let options = VideoQuality.allCases.filter { $0.maxHeight <= selection.quality.maxHeight }
-            for quality in options {
-                var candidate = selection
-                candidate.quality = quality
-                if info.variant(for: candidate) != nil {
-                    selection.quality = quality
-                    return
+    }
+
+    /// Picks the best valid mode/format/quality for whichever source just resolved.
+    /// Audio-only sources (or sources without any usable video format) switch to audio mode,
+    /// preferring M4A and falling back to MP3.
+    private func ensureValidSelectionForSource() {
+        guard source != nil else { return }
+
+        // 1. If nothing in the current mode works, try the other mode(s) before giving up.
+        let currentModeWorks = selection.mode.formats.contains { format in
+            var candidate = selection
+            candidate.format = format
+            return isAvailable(candidate)
+        }
+        if !currentModeWorks {
+            let fallbackModes: [DownloadMode] = selection.mode == .videoWithAudio ? [.audioOnly, .videoWithAudio] : [.videoWithAudio, .audioOnly]
+            var switched = false
+            for mode in fallbackModes {
+                if let format = mode.formats.first(where: { format in
+                    var candidate = selection
+                    candidate.mode = mode
+                    candidate.format = format
+                    return isAvailable(candidate)
+                }) {
+                    selection.mode = mode
+                    selection.format = format
+                    switched = true
+                    break
                 }
+            }
+            if !switched {
+                selection.normalize()
+                return
+            }
+        }
+
+        // 2. Audio-only mode: quality is irrelevant; prefer the first available audio format (M4A, then MP3).
+        if selection.mode == .audioOnly {
+            if selection.format.mode != .audioOnly || !isAvailable(selection) {
+                if let alternative = selection.mode.formats.first(where: { format in
+                    var candidate = selection
+                    candidate.format = format
+                    return isAvailable(candidate)
+                }) {
+                    selection.format = alternative
+                }
+            }
+            selection.normalize()
+            return
+        }
+
+        // 3. Video + audio mode: make sure the format is usable, then clamp to the nearest available quality.
+        if selection.format.mode != .videoWithAudio || !isFormatAvailable(selection.format) {
+            if let alternative = selection.mode.formats.first(where: { isFormatAvailable($0) }) {
+                selection.format = alternative
+            }
+        }
+        selection.normalize()
+        adjustQualityIfNeeded()
+    }
+
+    private func adjustQualityIfNeeded() {
+        guard selection.mode == .videoWithAudio, let info = extractedInfo else { return }
+        var current = selection
+        if info.variant(for: current) != nil { return }
+        let ordered = VideoQuality.allCases.sorted {
+            abs($0.maxHeight - selection.quality.maxHeight) < abs($1.maxHeight - selection.quality.maxHeight)
+        }
+        for quality in ordered {
+            current.quality = quality
+            if info.variant(for: current) != nil {
+                selection.quality = quality
+                return
             }
         }
     }
@@ -210,24 +280,14 @@ final class HomeViewModel: ObservableObject {
             selection.format = mode.formats.first(where: { isFormatAvailable($0) }) ?? mode.formats.first ?? .mp4
         }
         selection.normalize()
+        adjustQualityIfNeeded()
     }
 
     func selectFormat(_ format: MediaFormat) {
         guard format.mode == selection.mode else { return }
         selection.format = format
         selection.normalize()
-        if case .extracted = source, selection.mode == .videoWithAudio, !canStart {
-            // If the new format only supports lower qualities, clamp downwards.
-            let options = VideoQuality.allCases.filter { $0.maxHeight <= selection.quality.maxHeight }
-            for quality in options {
-                var candidate = selection
-                candidate.quality = quality
-                if extractedInfo?.variant(for: candidate) != nil {
-                    selection.quality = quality
-                    break
-                }
-            }
-        }
+        adjustQualityIfNeeded()
     }
 
     func selectQuality(_ quality: VideoQuality) {
@@ -238,9 +298,7 @@ final class HomeViewModel: ObservableObject {
     func isQualityAvailable(_ quality: VideoQuality) -> Bool {
         guard selection.mode == .videoWithAudio else { return false }
         switch source {
-        case .none:
-            return true
-        case .direct:
+        case .none, .direct:
             return true
         case .extracted(let info):
             var candidate = selection

@@ -25,11 +25,18 @@ struct DownloadsView: View {
                     .padding(.top, 10)
                     .padding(.bottom, 130)
                 }
-                .toastOverlay($vm.downloads.toast)
+                .toastOverlay(downloadToast)
             }
             .navigationBarHidden(true)
         }
         .navigationViewStyle(StackNavigationViewStyle())
+    }
+
+    private var downloadToast: Binding<ToastMessage?> {
+        Binding(
+            get: { vm.downloads.toast },
+            set: { vm.downloads.toast = $0 }
+        )
     }
 
     private var hasCompleted: Bool {
