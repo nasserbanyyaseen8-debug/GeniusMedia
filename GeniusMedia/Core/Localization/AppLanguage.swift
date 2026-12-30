@@ -75,6 +75,12 @@ enum AppConfig {
         return value.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// Key for the built-in server, from Info.plist (`EXTRACTOR_API_KEY`).
+    static var defaultExtractorAPIKey: String {
+        let value = Bundle.main.object(forInfoDictionaryKey: "EXTRACTOR_API_KEY") as? String ?? ""
+        return value.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     static let developerPrimaryHandle = "@ffipa"
     static let developerPrimaryURL = URL(string: "https://t.me/ffipaa")!
     static let developerSecondaryHandle = "@qqd_3"

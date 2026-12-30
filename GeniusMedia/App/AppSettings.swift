@@ -52,12 +52,14 @@ final class AppSettings: ObservableObject {
     }
 
     /// Returns a clean https/http base URL without trailing slash, or nil if invalid.
+    /// The built-in server wins over anything saved by an earlier version.
     var extractorBaseURLValue: URL? {
-        Self.normalizeBaseURL(extractorBaseURL)
+        Self.normalizeBaseURL(AppConfig.defaultExtractorBaseURL) ?? Self.normalizeBaseURL(extractorBaseURL)
     }
 
     var trimmedAPIKey: String? {
-        let value = extractorAPIKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        let builtIn = AppConfig.defaultExtractorAPIKey
+        let value = builtIn.isEmpty ? extractorAPIKey.trimmingCharacters(in: .whitespacesAndNewlines) : builtIn
         return value.isEmpty ? nil : value
     }
 
