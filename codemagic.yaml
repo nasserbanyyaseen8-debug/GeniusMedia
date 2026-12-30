@@ -1,0 +1,44 @@
+workflows:
+  build-unsigned-ipa:
+    name: Build GeniusMedia Unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    scripts:
+      - name: Print Xcode and Swift versions
+        script: |
+          xcodebuild -version
+          swift --version
+      - name: Build GeniusMedia and ShareExtension (unsigned)
+        script: |
+          set -euo pipefail
+          mkdir -p build
+          xcodebuild \
+            -project GeniusMedia.xcodeproj \
+            -scheme GeniusMedia \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -sdk iphoneos \
+            -derivedDataPath build/DerivedData \
+            IPHONEOS_DEPLOYMENT_TARGET=14.0 \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            clean build | tee build/xcodebuild.log
+      - name: Package unsigned IPA
+        script: |
+          set -euo pipefail
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/GeniusMedia.app"
+          EXT_PATH="$APP_PATH/PlugIns/GeniusMediaShareExtension.appex"
+
+          test -d "$APP_PATH"
+          test -d "$EXT_PATH"
+
+          rm -rf build/Payload build/GeniusMedia-unsigned.ipa
+          mkdir -p build/Payload
+          ditto "$APP_PATH" build/Payload/GeniusMedia.app
+
+          (cd build && zip -qry GeniusMedia-unsigned.ipa Payload)
+          ls -lh build/GeniusMedia-unsigned.ipa
+    artifacts:
+      - build/GeniusMedia-unsigned.ipa
+      - build/xcodebuild.log
