@@ -64,18 +64,23 @@ struct GeniusBackground: View {
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
-            Circle()
-                .fill(Color.gmAccent.opacity(colorScheme == .dark ? 0.22 : 0.12))
-                .frame(width: 320, height: 320)
-                .blur(radius: 90)
-                .offset(x: -150, y: -280)
-            Circle()
-                .fill(Color.gmAccentBlue.opacity(colorScheme == .dark ? 0.16 : 0.10))
-                .frame(width: 300, height: 300)
-                .blur(radius: 100)
-                .offset(x: 160, y: 320)
+            // In an overlay so the oversized circles don't affect the layout.
+            .overlay(
+                ZStack {
+                    glow(Color.gmAccent.opacity(colorScheme == .dark ? 0.22 : 0.12))
+                        .offset(x: -150, y: -280)
+                    glow(Color.gmAccentBlue.opacity(colorScheme == .dark ? 0.16 : 0.10))
+                        .offset(x: 160, y: 320)
+                }
+            )
         }
         .ignoresSafeArea()
+    }
+
+    private func glow(_ color: Color) -> some View {
+        Circle()
+            .fill(RadialGradient(gradient: Gradient(colors: [color, color.opacity(0)]), center: .center, startRadius: 0, endRadius: 250))
+            .frame(width: 500, height: 500)
     }
 }
 

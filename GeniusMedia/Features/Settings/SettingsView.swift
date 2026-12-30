@@ -121,9 +121,7 @@ struct SettingsView: View {
         return Button {
             guard settings.language != language else { return }
             Haptics.selection()
-            withAnimation(.easeInOut(duration: 0.22)) {
-                settings.language = language
-            }
+            settings.language = language
         } label: {
             HStack(spacing: 7) {
                 Text(title)

@@ -14,6 +14,17 @@ final class DownloadManager: NSObject, ObservableObject {
     private let processor = MediaProcessor()
     private let network = NetworkMonitor()
     private var session: URLSession!
+    /// Used when the background session can't write its file (common on sideloaded installs).
+    private lazy var inAppSession: URLSession = {
+        let config = URLSessionConfiguration.default
+        config.httpMaximumConnectionsPerHost = 3
+        config.timeoutIntervalForRequest = 600
+        config.requestCachePolicy = .reloadIgnoringLocalCacheData
+        return URLSession(configuration: config, delegate: self, delegateQueue: OperationQueue.main)
+    }()
+    private static let inAppKey = "useInAppDownloads"
+    private var backgroundTaskByItem: [UUID: UIBackgroundTaskIdentifier] = [:]
+    private var lastProgressByItem: [UUID: Date] = [:]
     private var itemByTask: [Int: UUID] = [:]
     private var taskByItem: [UUID: URLSessionDownloadTask] = [:]
     private var sampleByItem: [UUID: (time: Date, bytes: Int64)] = [:]
@@ -136,6 +147,7 @@ final class DownloadManager: NSObject, ObservableObject {
         for index in items.indices {
             let id = items[index].id
             let state = items[index].state
+            if taskByItem[id] != nil { continue } // started after launch
             if state == .completed || state == .failed || state == .cancelled || state == .processing { continue }
             if let task = downloads.first(where: { $0.taskDescription == id.uuidString }) {
                 taskByItem[id] = task
@@ -360,7 +372,9 @@ final class DownloadManager: NSObject, ObservableObject {
         if items[index].origin == .extractor, let apiKey = settings.trimmedAPIKey {
             request.setValue(apiKey, forHTTPHeaderField: "X-API-Key")
         }
-        let task = session.downloadTask(with: request)
+        let useInApp = UserDefaults.standard.bool(forKey: Self.inAppKey)
+        let task = (useInApp ? inAppSession : session!).downloadTask(with: request)
+        if useInApp { beginBackgroundTime(for: id) }
         task.taskDescription = id.uuidString
         taskByItem[id] = task
         itemByTask[task.taskIdentifier] = id
@@ -461,6 +475,39 @@ final class DownloadManager: NSObject, ObservableObject {
         persist()
     }
 
+    private func isFileWriteError(_ error: Error) -> Bool {
+        let codes = [NSURLErrorCannotCreateFile, NSURLErrorCannotOpenFile, NSURLErrorCannotCloseFile,
+                     NSURLErrorCannotWriteToFile, NSURLErrorCannotRemoveFile, NSURLErrorCannotMoveFile,
+                     NSURLErrorUnknown, NSURLErrorBackgroundSessionWasDisconnected]
+        let error = error as NSError
+        return error.domain == NSURLErrorDomain && codes.contains(error.code)
+    }
+
+    private func retryInApp(_ id: UUID) {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
+        UserDefaults.standard.set(true, forKey: Self.inAppKey)
+        items[index].state = .queued
+        items[index].progress = 0
+        items[index].bytesReceived = 0
+        items[index].taskIdentifier = nil
+        sampleByItem.removeValue(forKey: id)
+        persist()
+        startDownloadIfAllowed(id: id)
+    }
+
+    /// Keeps an in-app download alive for a while after the app is left.
+    private func beginBackgroundTime(for id: UUID) {
+        endBackgroundTime(for: id)
+        backgroundTaskByItem[id] = UIApplication.shared.beginBackgroundTask { [weak self] in
+            self?.endBackgroundTime(for: id)
+        }
+    }
+
+    private func endBackgroundTime(for id: UUID) {
+        guard let task = backgroundTaskByItem.removeValue(forKey: id) else { return }
+        UIApplication.shared.endBackgroundTask(task)
+    }
+
     private func friendlyMessage(for error: Error, item: DownloadItem) -> String {
         let s = settings.strings
         if let urlError = error as? URLError {
@@ -488,6 +535,10 @@ extension DownloadManager: URLSessionDownloadDelegate {
         guard items[index].state == .downloading || items[index].state == .queued else { return }
 
         let now = Date()
+        // A few refreshes a second are plenty; one per packet makes the UI stutter.
+        if totalBytesExpectedToWrite <= 0 || totalBytesWritten < totalBytesExpectedToWrite,
+           let last = lastProgressByItem[id], now.timeIntervalSince(last) < 0.25 { return }
+        lastProgressByItem[id] = now
         items[index].state = .downloading
         items[index].bytesReceived = totalBytesWritten
         if totalBytesExpectedToWrite > 0 {
@@ -558,9 +609,15 @@ extension DownloadManager: URLSessionDownloadDelegate {
                 try? fm.removeItem(at: location)
             }
         } catch {
-            markFailed(id: id, message: settings.strings.errorFile)
+            if session !== inAppSession {
+                taskByItem.removeValue(forKey: id)
+                retryInApp(id)
+            } else {
+                markFailed(id: id, message: settings.strings.errorFile)
+            }
             return
         }
+        endBackgroundTime(for: id)
         taskByItem.removeValue(forKey: id)
         itemByTask.removeValue(forKey: downloadTask.taskIdentifier)
         handleCompletion(id: id, stagingURL: staging)
@@ -570,12 +627,18 @@ extension DownloadManager: URLSessionDownloadDelegate {
         guard let id = task.taskDescription.flatMap(UUID.init(uuidString:)) else { return }
         itemByTask.removeValue(forKey: task.taskIdentifier)
         // A late callback from an old task (cancel then retry) must not touch the new one.
-        if let current = taskByItem[id], current.taskIdentifier != task.taskIdentifier { return }
+        // (Compared by instance: the two sessions number their tasks separately.)
+        if let current = taskByItem[id], current !== task { return }
         taskByItem.removeValue(forKey: id)
+        endBackgroundTime(for: id)
         guard let error = error, let index = items.firstIndex(where: { $0.id == id }) else { return }
         if items[index].state == .cancelled || items[index].state == .processing || items[index].state == .completed { return }
         if (error as NSError).domain == NSURLErrorDomain && (error as NSError).code == NSURLErrorCancelled { return }
-        let message = friendlyMessage(for: error, item: items[index])
+        if session !== inAppSession, isFileWriteError(error) {
+            retryInApp(id)
+            return
+        }
+        let message = "\(friendlyMessage(for: error, item: items[index])) (\((error as NSError).code))"
         markFailed(id: id, message: message)
     }
 
