@@ -57,6 +57,7 @@ struct WelcomeView: View {
                 .frame(maxWidth: 560)
                 .frame(maxWidth: .infinity)
             }
+            .id(settings.language) // rebuild for the new text direction
         }
         .onAppear {
             glowPulse = true
@@ -150,9 +151,7 @@ struct WelcomeView: View {
         return Button {
             guard settings.language != language else { return }
             Haptics.selection()
-            withAnimation(.easeInOut(duration: 0.22)) {
-                settings.language = language
-            }
+            settings.language = language
         } label: {
             HStack(spacing: 6) {
                 Text(title).font(.system(size: 13, weight: .bold, design: .rounded))

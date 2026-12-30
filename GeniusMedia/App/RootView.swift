@@ -9,7 +9,9 @@ struct RootView: View {
     var body: some View {
         ZStack {
             GeniusBackground()
+            // Flipping direction in place stutters and can crash, so start the screens afresh.
             MainTabView()
+                .id(settings.language)
         }
         .environment(\.layoutDirection, settings.layoutDirection)
         .environment(\.locale, settings.locale)
@@ -20,7 +22,6 @@ struct RootView: View {
                 .environment(\.layoutDirection, settings.layoutDirection)
                 .environment(\.locale, settings.locale)
                 .preferredColorScheme(settings.preferredColorScheme)
-                .id(settings.language.rawValue)
         }
         .onAppear {
             inbox.processPendingImports()
