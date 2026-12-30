@@ -187,7 +187,7 @@ curl http://localhost:8000/health
 
 ## البناء عبر GitHub Actions (IPA)
 
-يحتوي `.github/workflows/ios-ipa.yml` على وظيفة تبني التطبيق على `macos-15` بدون توقيع، ثم تحزم `GeniusMedia.app` داخل `GeniusMedia-unsigned.ipa`:
+يحتوي `.github/workflows/ios-ipa.yml` على وظيفة تبني التطبيق على `macos-latest` بدون توقيع، ثم تحزم `GeniusMedia.app` داخل `GeniusMedia-unsigned.ipa`:
 
 - عند كل `push` أو `pull_request` إلى `main`: تُشغّل البناء وتُرفع الـ IPA كـ **Artifact** باسم `GeniusMedia-unsigned-ipa`.
 - عند إنشاء وسم `v*` (مثل `v1.0.0`): تُرفع الـ IPA أيضًا كمرفق في **GitHub Release**.
@@ -204,6 +204,23 @@ git push origin v1.0.0
 - أعد توقيعه بحسابك باستخدام **Sideloadly / AltStore / Xcode** (يتطلب Apple ID مجاني أو حساب مطوّر)، أو
 - استخدمه مع أدوات التثبيت الموقّعة (TrollStore على الإصدارات المدعومة)، أو
 - افتح المشروع في Xcode ووقّعه بفريقك ثم `Product → Archive`.
+
+---
+
+## البناء عبر CircleCI (بديل مُتحقَّق منه)
+
+يحتوي `.circleci/config.yml` على نفس البناء على macOS باستخدام صورة **Xcode 15.4** (آخر إصدار يدعم هدف iOS 14.0؛ Xcode 26/27 يرفضان أقل من iOS 15 كخطأ بناء):
+
+- وظيفة `build-unsigned`: تبني التطبيق وامتداد المشاركة بدون توقيع، ثم تحزم `GeniusMedia-unsigned.ipa` وتنشرها كـ Artifact.
+- وظيفة `backend-check`: فحص صياغة `backend/main.py`.
+
+شارة الحالة:
+
+[![CircleCI](https://circleci.com/gh/nasserbanyyaseen8-debug/GeniusMedia.svg?style=svg)](https://circleci.com/gh/nasserbanyyaseen8-debug/GeniusMedia)
+
+لتنزيل الـ IPA: افتح آخر Pipeline ناجح على [CircleCI](https://circleci.com/gh/nasserbanyyaseen8-debug/GeniusMedia) → وظيفة `build-unsigned` → تبويب **Artifacts** → نزّل الملف `ipa` (أعد تسميته إلى `GeniusMedia-unsigned.ipa`).
+
+> في 30 ديسمبر 2026 تعطّل مزوّد GitHub-hosted runners عالميًا وبقيت وظائف GitHub Actions عالقة في `queued`؛ لذلك تم التحقق من البناء الفعلي ونشر أول IPA بنجاح عبر CircleCI.
 
 ---
 
