@@ -172,7 +172,7 @@ final class FileRepository {
         let parentURL = sourceURL.deletingLastPathComponent()
         let destination = parentURL.appendingPathComponent(proposed, isDirectory: item.isDirectory)
 
-        if sourceURL.lastPathComponent == proposed { return try item(atRelativePath: sourceRel) }
+        if sourceURL.lastPathComponent == proposed { return try self.item(atRelativePath: sourceRel) }
 
         let sameIgnoringCase = sourceURL.path.lowercased() == destination.path.lowercased()
         if fm.fileExists(atPath: destination.path) && !sameIgnoringCase {
@@ -192,7 +192,7 @@ final class FileRepository {
                 try fm.moveItem(at: sourceURL, to: destination)
             }
             guard let newRel = relativePath(for: destination) else { throw FileRepositoryError.io("relative path") }
-            return try item(atRelativePath: newRel)
+            return try self.item(atRelativePath: newRel)
         } catch let error as FileRepositoryError {
             throw error
         } catch {
@@ -220,7 +220,7 @@ final class FileRepository {
         do {
             try fm.moveItem(at: sourceURL, to: destination)
             guard let newRel = relativePath(for: destination) else { throw FileRepositoryError.io("relative path") }
-            return try item(atRelativePath: newRel)
+            return try self.item(atRelativePath: newRel)
         } catch let error as FileRepositoryError {
             throw error
         } catch {
@@ -249,7 +249,7 @@ final class FileRepository {
 
         let rawName = preferredFileName ?? sourceURL.lastPathComponent
         let safe = (try? sanitizedName(rawName)) ?? "File-\(Int(Date().timeIntervalSince1970))"
-        let destination = uniqueFileURL(in: folderURL, fileName: safe)
+        let destination = uniqueFileURL(inFolder: folder, fileName: safe)
         do {
             if fm.fileExists(atPath: destination.path) { try fm.removeItem(at: destination) }
             do {

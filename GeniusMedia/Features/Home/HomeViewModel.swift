@@ -404,7 +404,9 @@ final class HomeViewModel: ObservableObject {
             case .invalidURL: return s.errInvalidLink
             case .network: return s.errServerUnreachable
             case .invalidResponse, .decoding: return s.errServerRejected
-            case .http(_, let code, let message), .server(let code, let message):
+            case .http(_, let code, let message):
+                return extractorFailureMessage(code: code, message: message, s: s)
+            case .server(let code, let message):
                 return extractorFailureMessage(code: code, message: message, s: s)
             }
         }
