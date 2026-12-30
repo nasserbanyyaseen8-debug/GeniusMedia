@@ -1,6 +1,6 @@
 # Genius Media 🎬
 
-تطبيق **Genius Media** لتحميل وإدارة الوسائط على iOS — مكتوب بالكامل بـ **SwiftUI** ومعماريّة **MVVM + Combine** نظيفة، بواجهة عربية سعودية (RTL) افتراضيًا مع تبديل فوري إلى الإنجليزية (LTR)، ومعه **Extractor API** جاهز (FastAPI + yt-dlp + FFmpeg) لروابط YouTube و Instagram و TikTok و X والملفات المباشرة.
+تطبيق **Genius Media** لتحميل وإدارة الوسائط على iOS — مكتوب بالكامل بـ **SwiftUI** ومعماريّة **MVVM + Combine** نظيفة، بواجهة عربية (RTL) افتراضيًا مع تبديل فوري إلى الإنجليزية (LTR)، ويعتمد على خادم استخراج (FastAPI + yt-dlp + FFmpeg) لروابط YouTube و Instagram و TikTok و X والملفات المباشرة.
 
 > **الحد الأدنى لنظام التشغيل:** iOS 14.0 (يستخدم فقط واجهات iOS 14 — لا يوجد `AsyncImage` ولا `NavigationStack` ولا `foregroundStyle` ولا أي واجهة أحدث).
 > **المطوّرون:** [@ffipa](https://t.me/ffipaa) (الأساسي) و [@qqd_3](https://t.me/qqd_3) (المساعد).
@@ -12,8 +12,7 @@
 - [المزايا](#المزايا)
 - [بنية المشروع](#بنية-المشروع)
 - [تشغيل التطبيق على Xcode](#تشغيل-التطبيق-على-xcode)
-- [تشغيل الـ Extractor Backend](#تشغيل-الـ-extractor-backend)
-- [ربط التطبيق بالخادم](#ربط-التطبيق-بالخادم)
+- [خادم الاستخراج](#خادم-الاستخراج)
 - [البناء عبر GitHub Actions (IPA)](#البناء-عبر-github-actions-ipa)
 - [التوقيع و App Group على جهاز حقيقي](#التوقيع-و-app-group-على-جهاز-حقيقي)
 - [أوامر البناء المطلوبة](#أوامر-البناء-المطلوبة)
@@ -57,7 +56,7 @@
 
 ### الإعدادات (Settings)
 - المظهر: داكن / فاتح / تلقائي (مع الهوية اللونية المحددة: داكن `#090814→#14102E` وبطاقات `#1E193B`، فاتح `#F7F6FF→#EEF2FF` وبطاقات بيضاء).
-- اللغة: العربية السعودية / English.
+- اللغة: العربية / English.
 - خادم الاستخراج: Base URL + مفتاح API اختياري + **حفظ** + **اختبار الاتصال**.
 - الجودة الافتراضية، التحميل عبر Wi-Fi فقط، اللصق التلقائي، الحفظ التلقائي في الصور.
 - إحصائيات التخزين وتنظيف الكاش (مع تأكيد).
@@ -94,12 +93,6 @@ GeniusMedia/
 │   │   └── Files/                    # FileRepository/Store, PhotoSaver, SharedInboxService
 │   └── Resources/                    # Info.plist, Entitlements, PrivacyInfo, Assets.xcassets
 ├── GeniusMediaShareExtension/        # إضافة المشاركة (UIKit) + Info.plist + Entitlements
-├── backend/                          # FastAPI + yt-dlp + FFmpeg
-│   ├── main.py
-│   ├── requirements.txt
-│   ├── Dockerfile
-│   ├── docker-compose.yml
-│   └── README.md
 ├── scripts/generate_app_icon.py      # توليد أيقونة 1024×1024 + كتالوج الأصول
 ├── GeniusMedia.xcodeproj/            # مشروع Xcode (مولّد، objectVersion 56)
 └── .github/workflows/ios-ipa.yml     # بناء IPA غير موقّع + رفعه كـ Artifact/Release
@@ -118,70 +111,13 @@ GeniusMedia/
 
 ---
 
-## تشغيل الـ Extractor Backend
+## خادم الاستخراج
 
-يتطلب Docker (مفضّل) أو Python 3.10+ مع FFmpeg.
+الخادم مستودع منفصل (`media-extractor-api`) ومنشور على Railway، وعنوانه مضبوط في مفتاح `EXTRACTOR_BASE_URL` داخل `GeniusMedia/Resources/Info.plist`.
 
-```bash
-cd backend
-docker build -t geniusmedia-extractor .
-docker run -d --name geniusmedia-extractor -p 8000:8000 \
-  -e GENIUS_API_KEY="change-me" \
-  geniusmedia-extractor
-```
+مفتاح API: يُدخل مرة واحدة من **الإعدادات**، أو يوضع في `EXTRACTOR_API_KEY` في نفس الملف (فقط إذا كان المستودع خاصًا).
 
-أو بدون Docker:
-
-```bash
-cd backend
-python -m venv .venv
-# Windows: .venv\Scripts\activate
-source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn main:app --host 0.0.0.0 --port 8000
-```
-
-تحقّق من عمله:
-
-```bash
-curl http://localhost:8000/health
-# {"status":"ok","version":"1.0.0","yt_dlp":"...","ffmpeg":true}
-```
-
-نقاط النهاية:
-
-| الطريقة | المسار | الوصف |
-|---------|--------|-------|
-| `GET` | `/health` | حالة الخادم وإصدارات yt-dlp/FFmpeg |
-| `POST` | `/extract` | `{"url": "..."}` → بيانات المحتوى + 16 خيارًا (4 جودات × 4 صيغ) |
-| `GET` | `/download` | `?url=&quality=&format=&mode=` → بث الملف النهائي (يدعم Range) |
-
-التفاصيل الكاملة (المتغيرات، الأكواد، جدول المعالجة) في [`backend/README.md`](backend/README.md).
-
-### متغيرات البيئة المهمة
-
-| المتغير | الوصف |
-|---------|-------|
-| `GENIUS_API_KEY` | عند ضبطه يجب إرسال `X-API-Key` مع `/extract` و `/download` |
-| `GENIUS_PUBLIC_BASE_URL` | العنوان العام للخادم (مهم خلف Reverse Proxy مثل `https://media.example.com`) |
-| `GENIUS_ALLOW_PRIVATE_URLS` | `1` للسماح بروابط localhost/LAN (مغلق افتراضيًا للحماية من SSRF) |
-| `GENIUS_COOKIES_FILE` | اختياري: ملف `cookies.txt` لحسابك أنت فقط (لمحتواك الخاص) |
-
-> الخادم **لا يتجاوز** تسجيل الدخول أو الدفع أو DRM أو قيود العمر أو الحجب الجغرافي؛ يرجع خطأً واضحًا مثل `private_or_login_required` أو `age_restricted`.
-
----
-
-## ربط التطبيق بالخادم
-
-1. انشر الخادم على رابط **HTTPS** (مثلًا خلف Caddy/Nginx أو على Render/Fly.io/Railway).
-2. افتح **Genius Media → الإعدادات → خادم الاستخراج**.
-3. أدخل الـ Base URL (مثل `https://media.example.com`) ومفتاح API إن كان مفعّلًا.
-4. اضغط **حفظ** ثم **اختبار الاتصال**.
-5. الصق رابط YouTube/Instagram/TikTok/X في الرئيسية.
-
-يمكن أيضًا وضع عنوان افتراضي وقت البناء عبر مفتاح `EXTRACTOR_BASE_URL` في `GeniusMedia/Resources/Info.plist` (اتركه فارغًا للسماح للمستخدم بضبطه من الإعدادات).
-
-> **ملاحظة ATS:** التطبيق يسمح حاليًا بـ HTTP (`NSAllowsArbitraryLoads = true`) حتى تعمل خوادم التطوير والروابط المباشرة. للإنتاج يُنصح بشدة باستخدام HTTPS.
+> **ملاحظة ATS:** التطبيق يسمح حاليًا بـ HTTP (`NSAllowsArbitraryLoads = true`) حتى تعمل الروابط المباشرة غير المشفّرة.
 
 ---
 
@@ -212,7 +148,6 @@ git push origin v1.0.0
 يحتوي `.circleci/config.yml` على نفس البناء على macOS باستخدام صورة **Xcode 15.4** (آخر إصدار يدعم هدف iOS 14.0؛ Xcode 26/27 يرفضان أقل من iOS 15 كخطأ بناء):
 
 - وظيفة `build-unsigned`: تبني التطبيق وامتداد المشاركة بدون توقيع، ثم تحزم `GeniusMedia-unsigned.ipa` وتنشرها كـ Artifact.
-- وظيفة `backend-check`: فحص صياغة `backend/main.py`.
 
 شارة الحالة:
 
@@ -255,7 +190,7 @@ xcodebuild -project GeniusMedia.xcodeproj -scheme GeniusMedia \
 ## ملاحظات وحقوق النشر
 
 - حمّل فقط المحتوى الذي تملكه أو لديك إذن بحفظه، والتزم بشروط الخدمة لكل منصة وقوانين حقوق النشر المعمول بها.
-- بعض المنصات تغيّر واجهاتها باستمرار؛ حدّث حزمة `yt-dlp` دوريًا بإعادة بناء صورة Docker.
+- بعض المنصات تغيّر واجهاتها باستمرار؛ حدّث حزمة `yt-dlp` في الخادم دوريًا.
 - ملفات 4K غير المشفّرة بـ H.264 قد تحتاج تحويلًا إلى H.264 لتوافق iOS، وهو عملية ثقيلة على الخوادم الصغيرة؛ يُفضّل MKV لنسخ البث بدون إعادة ترميز.
 - التطبيق لا يجمع أي بيانات ولا يتصل بأي خادم ما لم تضبطه أنت.
 

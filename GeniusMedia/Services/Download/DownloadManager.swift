@@ -568,8 +568,10 @@ extension DownloadManager: URLSessionDownloadDelegate {
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         guard let id = task.taskDescription.flatMap(UUID.init(uuidString:)) else { return }
-        taskByItem.removeValue(forKey: id)
         itemByTask.removeValue(forKey: task.taskIdentifier)
+        // A late callback from an old task (cancel then retry) must not touch the new one.
+        if let current = taskByItem[id], current.taskIdentifier != task.taskIdentifier { return }
+        taskByItem.removeValue(forKey: id)
         guard let error = error, let index = items.firstIndex(where: { $0.id == id }) else { return }
         if items[index].state == .cancelled || items[index].state == .processing || items[index].state == .completed { return }
         if (error as NSError).domain == NSURLErrorDomain && (error as NSError).code == NSURLErrorCancelled { return }

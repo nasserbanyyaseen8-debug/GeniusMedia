@@ -42,7 +42,7 @@ struct L10n {
     var secondaryDeveloper: String { t("المطور الثانوي", "Co-Developer") }
     var telegramHint: String { t("اضغط للتواصل عبر تيليجرام", "Tap to connect on Telegram") }
     var languageLabel: String { t("اللغة", "Language") }
-    var saudiArabic: String { t("السعودية", "العربية (السعودية)") }
+    var arabicName: String { "العربية" }
     var hideWelcome: String { t("لا تظهر هالقائمة مرة ثانية", "Don't show this screen again") }
     var enterApp: String { t("دخول", "Enter") }
     var welcomeBadge: String { t("مجاني بالكامل • بدون اشتراكات", "100% free • No subscriptions") }
@@ -91,6 +91,7 @@ struct L10n {
     var errNoServer: String { t("عشان ننزّل من يوتيوب و انستقرام وتيك توك و X، فعّل رابط سيرفر الاستخراج من الإعدادات. الروابط المباشرة تشتغل بدون سيرفر.", "To download from YouTube, Instagram, TikTok and X, set the Extractor server URL in Settings. Direct media links work without a server.") }
     var errServerUnreachable: String { t("ما قدرنا نوصل لسيرفر الاستخراج. تأكد من الرابط والإنترنت، أو الصق رابط ملف مباشر.", "Couldn't reach the Extractor server. Check the URL and connection, or paste a direct media link.") }
     var errServerRejected: String { t("سيرفر الاستخراج رفض الطلب. تأكد من إعدادات السيرفر.", "The Extractor server rejected the request. Check server settings.") }
+    var errUnauthorized: String { t("مفتاح API ناقص أو غلط. أدخله من الإعدادات.", "The API key is missing or wrong. Enter it in Settings.") }
     var errPrivateContent: String { t("هالمحتوى خاص أو يحتاج تسجيل دخول، وما نقدر نوصله بدون صلاحيات. جرّب رابط عام.", "This content is private or requires login. We can't access it without credentials — try a public link.") }
     var errProtectedContent: String { t("هالمحتوى محمي (عمر مقيّد أو تحقق)، وما نتجاوز الحماية. جرّب محتوى عام متاح.", "This content is protected (age-restricted or login-gated). We don't bypass protections — try public content.") }
     var errGeoBlocked: String { t("هالمحتوى محجوب في منطقة السيرفر.", "This content is geo-blocked in the server's region.") }
@@ -184,7 +185,7 @@ struct L10n {
     }
     var deleteAction: String { t("احذف", "Delete") }
     var savedToPhotos: String { t("انحفظ في الصور ✅", "Saved to Photos ✅") }
-    var saveToPhotosUnsupported: String { t("حفظ الصور يدعم الفيديو والصور فقط.", "Photos saving supports videos and images only.") }
+    var saveToPhotosUnsupported: String { t("الصور تقبل الصور وفيديو MP4 أو MOV فقط.", "Photos accepts images and MP4 or MOV videos only.") }
     var photoAccessDenied: String { t("ما عندنا إذن نضيف للصور. فعّله من إعدادات الجوال.", "Photos permission is off. Enable it in iOS Settings.") }
     var savePhotoFailed: String { t("ما قدرنا نحفظه في الصور.", "Couldn't save to Photos.") }
     var movedSuccess: String { t("انتقل ✅", "Moved ✅") }
@@ -227,7 +228,7 @@ struct L10n {
     var extractorSection: String { t("سيرفر الاستخراج", "Extractor server") }
     var extractorURLTitle: String { t("رابط السيرفر (Base URL)", "Server URL (Base URL)") }
     var extractorURLPlaceholder: String { t("https://your-server.com", "https://your-server.com") }
-    var extractorURLNote: String { t("يوتيوب، انستقرام، تيك توك و X يحتاجون سيرفر FastAPI المرفق. الروابط المباشرة تشتغل بدونه.", "YouTube, Instagram, TikTok and X need the included FastAPI server. Direct links work without it.") }
+    var extractorURLNote: String { t("يوتيوب، انستقرام، تيك توك و X يحتاجون سيرفر استخراج. الروابط المباشرة تشتغل بدونه.", "YouTube, Instagram, TikTok and X need an extractor server. Direct links work without it.") }
     var extractorAPIKeyTitle: String { t("مفتاح API (اختياري)", "API key (optional)") }
     var saveServerURL: String { t("حفظ الرابط", "Save URL") }
     var testConnection: String { t("اختبار الاتصال", "Test connection") }

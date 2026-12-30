@@ -32,6 +32,7 @@ final class HomeViewModel: ObservableObject {
     private var inspectToken = UUID()
     private var toastWork: DispatchWorkItem?
     private var lastInspectedText = ""
+    private var autoPastedText: String?
 
     init(settings: AppSettings, router: AppRouter, downloads: DownloadManager, inbox: SharedInboxService) {
         self.settings = settings
@@ -68,13 +69,14 @@ final class HomeViewModel: ObservableObject {
     // MARK: - Lifecycle & clipboard
 
     func onAppear() {
+        // A link shared into the app wins over whatever sits in the clipboard.
+        adoptPendingLinkIfIdle()
         if !router.didAutoPasteThisSession {
             router.didAutoPasteThisSession = true
             if settings.autoPaste, urlText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 pasteFromClipboard(automatic: true)
             }
         }
-        adoptPendingLinkIfIdle()
     }
 
     func pasteFromClipboard(automatic: Bool = false) {
@@ -89,13 +91,14 @@ final class HomeViewModel: ObservableObject {
             return
         }
         urlText = url.absoluteString
+        if automatic { autoPastedText = urlText }
         showToast(automatic ? s.autoPasteSuccess : s.pasteSuccess, style: .info)
         Haptics.impact(.light)
     }
 
     func adoptPendingLinkIfIdle() {
         let current = urlText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard current.isEmpty || urlText == lastInspectedText else { return }
+        guard current.isEmpty || urlText == lastInspectedText || urlText == autoPastedText else { return }
         guard let next = inbox.consumeNextLink() else { return }
         urlText = next
     }
@@ -415,6 +418,8 @@ final class HomeViewModel: ObservableObject {
     private func extractorFailureMessage(code: String?, message: String?, s: L10n) -> String {
         let codeValue = (code ?? "").lowercased()
         switch codeValue {
+        case "unauthorized":
+            return s.errUnauthorized
         case "private_or_login_required", "login_required", "private_content", "members_only":
             return s.errPrivateContent
         case "protected_content", "age_restricted", "age_restricted_content", "protected":

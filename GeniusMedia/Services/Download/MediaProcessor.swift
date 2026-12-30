@@ -98,7 +98,8 @@ final class MediaProcessor {
             return
         }
         let transformed = videoTrack.naturalSize.applying(videoTrack.preferredTransform)
-        let sourceHeight = abs(transformed.height)
+        // The "p" of a video is its short side, also for portrait clips.
+        let sourceHeight = min(abs(transformed.width), abs(transformed.height))
         let targetHeight = quality.maxHeight
 
         // Already MP4 and the source isn't larger than the requested quality:

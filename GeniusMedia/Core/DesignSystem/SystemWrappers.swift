@@ -59,6 +59,9 @@ struct PlayerView: UIViewControllerRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeUIViewController(context: Context) -> AVPlayerViewController {
+        // Play sound even when the ring/silent switch is muted.
+        try? AVAudioSession.sharedInstance().setCategory(.playback)
+        try? AVAudioSession.sharedInstance().setActive(true)
         let controller = AVPlayerViewController()
         let item = AVPlayerItem(url: url)
         let player = AVPlayer(playerItem: item)

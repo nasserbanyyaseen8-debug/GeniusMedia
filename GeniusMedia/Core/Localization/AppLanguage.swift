@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The two languages supported by Genius Media. Arabic (Saudi) is the default.
+/// The two languages supported by Genius Media. Arabic is the default.
 enum AppLanguage: String, CaseIterable, Identifiable, Codable {
     case arabic = "ar"
     case english = "en"
@@ -16,7 +16,7 @@ enum AppLanguage: String, CaseIterable, Identifiable, Codable {
     }
 
     var displayName: String {
-        self == .arabic ? "السعودية" : "English"
+        self == .arabic ? "العربية" : "English"
     }
 }
 

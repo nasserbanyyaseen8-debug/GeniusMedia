@@ -42,19 +42,8 @@ jobs:
           path: build/GeniusMedia-unsigned.ipa
           destination: ipa
 
-  backend-check:
-    macos:
-      xcode: 15.4.0
-    resource_class: m4pro.medium
-    steps:
-      - checkout
-      - run:
-          name: Python syntax check for backend
-          command: python3 -m py_compile backend/main.py
-
 workflows:
   version: 2
   build:
     jobs:
       - build-unsigned
-      - backend-check
