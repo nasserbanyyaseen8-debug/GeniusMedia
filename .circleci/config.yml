@@ -1,0 +1,60 @@
+version: 2.1
+
+jobs:
+  build-unsigned:
+    macos:
+      xcode: 15.4.0
+    resource_class: m4pro.medium
+    steps:
+      - checkout
+      - run:
+          name: Show Xcode version
+          command: xcodebuild -version
+      - run:
+          name: Build Genius Media (iOS 14.0+, unsigned)
+          command: |
+            set -e
+            xcodebuild \
+              -project GeniusMedia.xcodeproj \
+              -scheme GeniusMedia \
+              -configuration Release \
+              -destination 'generic/platform=iOS' \
+              -sdk iphoneos \
+              -derivedDataPath build/DerivedData \
+              IPHONEOS_DEPLOYMENT_TARGET=14.0 \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" \
+              clean build
+      - run:
+          name: Package unsigned IPA
+          command: |
+            set -e
+            APP_PATH="$(find build/DerivedData -type d -name GeniusMedia.app | head -n 1)"
+            test -n "$APP_PATH"
+            test -d "$APP_PATH/PlugIns/GeniusMediaShareExtension.appex"
+            rm -rf build/Payload build/GeniusMedia-unsigned.ipa
+            mkdir -p build/Payload
+            ditto "$APP_PATH" build/Payload/GeniusMedia.app
+            (cd build && zip -qry GeniusMedia-unsigned.ipa Payload)
+            ls -lh build/GeniusMedia-unsigned.ipa
+      - store_artifacts:
+          path: build/GeniusMedia-unsigned.ipa
+          destination: ipa
+
+  backend-check:
+    macos:
+      xcode: 15.4.0
+    resource_class: m4pro.medium
+    steps:
+      - checkout
+      - run:
+          name: Python syntax check for backend
+          command: python3 -m py_compile backend/main.py
+
+workflows:
+  version: 2
+  build:
+    jobs:
+      - build-unsigned
+      - backend-check
