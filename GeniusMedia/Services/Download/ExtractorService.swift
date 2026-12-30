@@ -10,8 +10,8 @@ final class ExtractorService {
             self.session = session
         } else {
             let config = URLSessionConfiguration.default
-            config.timeoutIntervalForRequest = 50
-            config.timeoutIntervalForResource = 60
+            config.timeoutIntervalForRequest = 90
+            config.timeoutIntervalForResource = 100
             config.waitsForConnectivity = false
             config.requestCachePolicy = .reloadIgnoringLocalCacheData
             self.session = URLSession(configuration: config)
@@ -31,7 +31,7 @@ final class ExtractorService {
 
     private func makeRequest(baseURL: URL, path: String, method: String, apiKey: String?, body: Data? = nil) -> URLRequest {
         let url = baseURL.appendingPathComponent(path)
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 50)
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 90)
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("GeniusMedia-iOS/1.0", forHTTPHeaderField: "User-Agent")

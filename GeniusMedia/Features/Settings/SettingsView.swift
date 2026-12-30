@@ -19,7 +19,10 @@ struct SettingsView: View {
                         ScreenHeader(title: s.settingsTitle, subtitle: s.settingsSubtitle)
                         appearanceCard
                         languageCard
-                        extractorCard
+                        // Only needed when the app ships without a server and key.
+                        if AppConfig.defaultExtractorBaseURL.isEmpty || AppConfig.defaultExtractorAPIKey.isEmpty {
+                            extractorCard
+                        }
                         downloadsCard
                         storageCard
                         welcomeCard
@@ -109,10 +112,6 @@ struct SettingsView: View {
                     languageChip(title: s.saudiArabic, icon: "textformat", language: .arabic)
                     languageChip(title: "English", icon: "character.book.closed.fill", language: .english)
                 }
-                Text(s.extractorURLNote)
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundColor(.gmTextTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

@@ -67,6 +67,8 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>EXTRACTOR_BASE_URL</key>
+	<string>https://media-extractor-api-production-6a93e02c.up.railway.app</string>
+	<key>EXTRACTOR_API_KEY</key>
 	<string></string>
 </dict>
 </plist>

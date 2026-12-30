@@ -72,7 +72,7 @@ final class DownloadManager: NSObject, ObservableObject {
         config.sessionSendsLaunchEvents = true
         config.isDiscretionary = false
         config.httpMaximumConnectionsPerHost = 3
-        config.timeoutIntervalForRequest = 60
+        config.timeoutIntervalForRequest = 600 // the server prepares the file first
         config.timeoutIntervalForResource = 60 * 60 * 24 * 7
         config.requestCachePolicy = .reloadIgnoringLocalCacheData
         session = URLSession(configuration: config, delegate: self, delegateQueue: OperationQueue.main)
@@ -352,7 +352,7 @@ final class DownloadManager: NSObject, ObservableObject {
             persist()
             return
         }
-        var request = URLRequest(url: items[index].downloadURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 60)
+        var request = URLRequest(url: items[index].downloadURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 600)
         request.httpMethod = "GET"
         request.setValue("Mozilla/5.0 (iPhone; CPU iPhone OS 14_0 like Mac OS X) AppleWebKit/605.1.15 GeniusMedia/1.0", forHTTPHeaderField: "User-Agent")
         request.setValue("*/*", forHTTPHeaderField: "Accept")
@@ -534,6 +534,17 @@ extension DownloadManager: URLSessionDownloadDelegate {
         guard let id = downloadTask.taskDescription.flatMap(UUID.init(uuidString:)),
               let index = items.firstIndex(where: { $0.id == id }) else { return }
         if items[index].state == .cancelled { return }
+
+        // An error page arrives as a normal "download": don't save it as media.
+        if let http = downloadTask.response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+            let payload = (try? Data(contentsOf: location))
+                .flatMap { try? JSONDecoder().decode(ExtractorErrorPayload.self, from: $0) }
+            let s = settings.strings
+            let message = payload?.error?.message.map { s.errExtractorDetail(String($0.prefix(140))) }
+                ?? "\(s.errHTTPStatus) (\(http.statusCode))"
+            markFailed(id: id, message: message)
+            return
+        }
 
         StoragePaths.ensureCoreDirectories()
         let ext = items[index].sourceExtension.isEmpty ? items[index].selection.format.fileExtension : items[index].sourceExtension
